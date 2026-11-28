@@ -1,0 +1,14 @@
+# Security fixes from Dependabot arrive as one grouped pull request.
+# open-pull-requests-limit 0 turns off routine version bumps; security updates are not limited by it.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0
+    groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
