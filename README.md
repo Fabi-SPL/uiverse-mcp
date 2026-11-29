@@ -4,7 +4,6 @@
 
 No API key. No browser tab. Just ask for a "glass card" or "neon button" and get the full HTML + CSS back in your editor.
 
-[![npm version](https://img.shields.io/npm/v/uiverse-mcp)](https://www.npmjs.com/package/uiverse-mcp)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-green.svg)](LICENSE)
 [![MCP compatible](https://img.shields.io/badge/MCP-compatible-blue)](https://modelcontextprotocol.io)
 
@@ -23,7 +22,7 @@ Uiverse.io has 3,800+ community-built UI components (buttons, cards, loaders, in
 
 ## Install
 
-### Option A: npx (recommended, no install needed)
+### Option A: npx from GitHub (recommended, no install needed)
 
 Add to your MCP config:
 
@@ -32,16 +31,16 @@ Add to your MCP config:
   "mcpServers": {
     "uiverse": {
       "command": "npx",
-      "args": ["-y", "uiverse-mcp"]
+      "args": ["-y", "github:Fabi-SPL/uiverse-mcp"]
     }
   }
 }
 ```
 
-### Option B: global install
+### Option B: global install from GitHub
 
 ```bash
-npm install -g uiverse-mcp
+npm install -g https://github.com/Fabi-SPL/uiverse-mcp/tarball/main
 ```
 
 Then add to MCP config:
@@ -163,7 +162,7 @@ By default the galaxy repo is cached at `~/.uiverse-mcp/cache`. Override with:
   "mcpServers": {
     "uiverse": {
       "command": "npx",
-      "args": ["-y", "uiverse-mcp"],
+      "args": ["-y", "github:Fabi-SPL/uiverse-mcp"],
       "env": {
         "UIVERSE_CACHE_PATH": "/your/custom/path"
       }
