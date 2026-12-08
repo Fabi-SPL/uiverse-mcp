@@ -209,3 +209,13 @@ Issues and PRs welcome at [github.com/Fabi-SPL/uiverse-mcp](https://github.com/F
 ## License
 
 Apache 2.0. See `LICENSE` and `NOTICE`.
+
+---
+
+## Built by Keled
+
+uiverse-mcp is built and maintained by Keled, a studio for software and AI engineering in Germany.
+
+We build the same kind of server for a firm's own systems, where internal data sits behind an API and no agent can reach it without a person in the middle. The firm gets the server in its own repository, its test suite, and a written list of every tool it exposes and what each tool may touch.
+
+Building servers for firms is a new offer of ours, and uiverse-mcp is our own open source work, not a client's. Write to hello@keled.de, or read what we build at [keled.de/services](https://keled.de/services).
