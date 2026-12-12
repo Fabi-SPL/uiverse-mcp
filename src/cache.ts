@@ -4,8 +4,8 @@
  */
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { existsSync } from "node:fs";
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { existsSync, readFileSync } from "node:fs";
+import { readFile, writeFile, mkdir, readdir, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 import type { CacheMetadata } from "./types.js";
@@ -27,33 +27,66 @@ function getMetadataPath(cachePath: string): string {
   return join(cachePath, ".uiverse-mcp-metadata.json");
 }
 
-/** Check if the cache exists and is a valid git clone. */
+const GALAXY_URL = "https://github.com/uiverse-io/galaxy.git";
+
+/**
+ * Check if the cache is a finished git clone. A clone whose checkout was stopped half way
+ * (the server closed while its first start was still cloning) has .git and README.md but
+ * never wrote .git/index, and holds only part of the components.
+ */
 export function cacheExists(cachePath: string): boolean {
-  return existsSync(join(cachePath, ".git")) && existsSync(join(cachePath, "README.md"));
+  return (
+    existsSync(join(cachePath, ".git")) &&
+    existsSync(join(cachePath, ".git", "index")) &&
+    existsSync(join(cachePath, "README.md"))
+  );
+}
+
+/** A galaxy clone this server started that never finished its checkout. */
+function isUnfinishedGalaxyClone(cachePath: string): boolean {
+  const config = join(cachePath, ".git", "config");
+  if (!existsSync(config) || existsSync(join(cachePath, ".git", "index"))) return false;
+  return readFileSync(config, "utf-8").includes("github.com/uiverse-io/galaxy");
 }
 
 /**
- * Ensure the galaxy repo is cloned locally. If missing, clone it.
+ * Ensure the galaxy repo is cloned locally. If missing, clone it; if an earlier clone never
+ * finished, replace it. The clone goes into a sibling folder and moves into place only once
+ * git has finished, so a start that is stopped half way never leaves a partial cache behind.
  * Returns the cache path.
  */
 export async function ensureCache(cachePath: string): Promise<string> {
   if (cacheExists(cachePath)) return cachePath;
 
+  let replace = false;
+  if (existsSync(cachePath)) {
+    if ((await readdir(cachePath)).length === 0) replace = true;
+    else if (isUnfinishedGalaxyClone(cachePath)) replace = true;
+    else {
+      throw new Error(
+        `${cachePath} exists but is not a finished clone of ${GALAXY_URL}. ` +
+          `Point UIVERSE_CACHE_PATH at an empty or missing folder.`
+      );
+    }
+  }
+
   await mkdir(dirname(cachePath), { recursive: true });
+  const partial = `${cachePath}.partial-${process.pid}-${Date.now()}`;
+  try {
+    await execFileAsync("git", ["clone", "--depth=1", GALAXY_URL, partial], {
+      timeout: 300_000,
+    });
+  } catch (err) {
+    await rm(partial, { recursive: true, force: true });
+    throw err;
+  }
 
-  const parentDir = dirname(cachePath);
-  const repoName = cachePath.split(/[\\/]/).pop() || "uiverse-galaxy-cache";
-
-  await execFileAsync(
-    "git",
-    [
-      "clone",
-      "--depth=1",
-      "https://github.com/uiverse-io/galaxy.git",
-      repoName,
-    ],
-    { cwd: parentDir, timeout: 300_000 }
-  );
+  if (replace) {
+    const stale = `${cachePath}.stale-${process.pid}-${Date.now()}`;
+    await rename(cachePath, stale);
+    await rm(stale, { recursive: true, force: true });
+  }
+  await rename(partial, cachePath);
 
   return cachePath;
 }
